@@ -2145,6 +2145,14 @@
         <button class="icon-btn" id="pSet" aria-label="Настройки">⚙️</button></div>
       ${prem ? `<div class="super-banner" id="pSuper"><div class="t">👑 BuryatGo Super активна</div><div class="d">Действует ${premUntil(s.premium)}${isLifetime(s.premium) ? '' : ' · управление в настройках'}</div></div>`
         : `<div class="super-banner" id="pSuper"><div class="t">👑 Попробуйте BuryatGo Super</div><div class="d">Все модули, двойные Буузы и праздничный дэгэл</div></div>`}
+      <div class="card" style="margin:16px 0;padding:14px;background:#102A5C;border-radius:14px">
+        <h3 style="margin:0 0 10px;font-size:16px">🎁 Промокод</h3>
+        <div style="display:flex;gap:8px">
+          <input type="text" id="profPromo" maxlength="24" placeholder="Введите промокод" style="flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:#0B1E42;color:#fff">
+          <button class="btn small blue" id="profPromoBtn" style="padding:10px 16px">OK</button>
+        </div>
+        <p style="margin:8px 0 0;font-size:12px;color:#B8D4FF">Промокоды из BuryatGo Friends и официальных страниц</p>
+      </div>
       <h2 class="sub">Статистика</h2>
       <div class="stats-grid">${stats.map(x => `<div class="stat-box"><div class="i">${x[0]}</div><div class="v">${x[1]}</div><div class="l">${x[2]}</div></div>`).join('')}</div>
       <h2 class="sub">Опыт за неделю</h2>
@@ -2159,6 +2167,8 @@
     $('#pSet').onclick = () => go('settings');
     $('#pName').onclick = editName;
     $('#pSuper').onclick = () => (prem ? go('settings') : openPaywall());
+    $('#profPromoBtn').onclick = () => applyPromo($('#profPromo').value);
+    $('#profPromo').onkeydown = e => { if (e.key === 'Enter') applyPromo($('#profPromo').value); };
   }
 
   function editName() {
@@ -2711,11 +2721,56 @@
   }
 
   /* v1.11: промокоды (список в data.js → promos). Один код — один раз на аккаунт */
-  function applyPromo(raw) {
+  async function applyPromo(raw) {
     const code = String(raw || '').toUpperCase().replace(/\s+/g, '');
     if (!code) { toast('Введите промокод'); return; }
-    const p = (D.promos || {})[code], s = st();
+    const s = st();
     if (!Array.isArray(s.usedPromos)) s.usedPromos = [];
+    if (s.usedPromos.indexOf(code) >= 0) { haptic('error'); toast('Этот промокод уже использован'); return; }
+    // Check local promos first
+    const p = (D.promos || {})[code];
+    if (p) {
+      s.usedPromos.push(code);
+      if (p.type === 'super') {
+        s.premium = { plan: 'lifetime', since: S.today(), until: LIFETIME_UNTIL, autoRenew: false, promo: code };
+        saveReceipt(); S.save(); renderTop();
+        sfx('complete'); haptic('success'); confetti();
+        closeModal(); toast('👑 Промокод активирован: Super навсегда!'); render();
+      } else {
+        const a = Math.max(0, p.amount | 0);
+        s.buzzy += a; s.buzzyEarned += a; S.save(); renderTop();
+        sfx('coin'); haptic('success'); confetti();
+        toast('🎁 Промокод активирован: +' + a + ' ' + BZI);
+      }
+      return;
+    }
+    // Check friends bot codes
+    try {
+      const r = await fetch('https://buryatgo-friends.d29507396.workers.dev/api/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, user_id: s.uid || 'local' }),
+      });
+      const j = await r.json();
+      if (j.ok) {
+        s.usedPromos.push(code);
+        if (j.reward === 20 || j.name?.includes('навсегда')) {
+          s.premium = { plan: 'lifetime', since: S.today(), until: LIFETIME_UNTIL, autoRenew: false, promo: code };
+          saveReceipt();
+        } else if (j.reward === 10) {
+          const d = new Date(); d.setDate(d.getDate() + 21);
+          s.premium = { plan: 'trial', since: S.today(), until: d.toISOString().slice(0,10), autoRenew: false, promo: code };
+        } else if (j.reward === 5) {
+          s.buzzy += 500; s.buzzyEarned += 500;
+        }
+        S.save(); renderTop();
+        sfx('complete'); haptic('success'); confetti();
+        toast('🎁 ' + (j.name || 'Промокод активирован'));
+        render();
+        return;
+      }
+    } catch (e) {}
+    haptic('error'); sfx('wrong'); toast('❌ Промокод не найден'); return;
     if (!p) { haptic('error'); sfx('wrong'); toast('❌ Промокод не найден'); return; }
     if (s.usedPromos.indexOf(code) >= 0) { haptic('error'); toast('Этот промокод уже использован'); return; }
     s.usedPromos.push(code);
