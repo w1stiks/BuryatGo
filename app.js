@@ -2788,6 +2788,9 @@
           s.premium = { plan: 'trial', since: S.today(), until: d.toISOString().slice(0,10), autoRenew: false, promo: code };
         } else if (j.reward === 5) {
           s.buzzy += 500; s.buzzyEarned += 500;
+        } else if (j.reward === 'weekly' || j.reward === 'personal' || j.name?.includes('бууз')) {
+          const amount = j.reward === 'weekly' ? 50 : 100;
+          s.buzzy += amount; s.buzzyEarned += amount;
         }
         S.save(); renderTop();
         sfx('complete'); haptic('success'); confetti();
