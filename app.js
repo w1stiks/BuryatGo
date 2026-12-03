@@ -1301,7 +1301,7 @@
   }
   function rideHorseOf(id) { const hs = stageHorses() || []; return hs.find(x => x.id === id) || hs[0] || null; }
   /* ───────── v1.13: погода, коньки, одежда собаки, пасхалка разработчика ───────── */
-  const DEV_PASS = '2014';
+  // Admin check is server-side
   const DEV_KEY = 'buryatgo_dev_auth_v1';
   const devRemembered = () => { try { if (localStorage.getItem(DEV_KEY) === '1') return true; } catch (e) { /* нет памяти */ } return !!(S.state && S.state.admin); };
   const WX_KEY = 'buryatgo_weather_v1';
@@ -1472,11 +1472,37 @@
       <p class="dl-err" id="devErr"></p>
       <div class="stack"><button class="btn blue" id="devGo">🔓 Открыть</button><button class="btn ghost dark" id="devCancel">Отмена</button></div></div>`, { center: true });
     const inp = $('#devPass', m), err = $('#devErr', m);
-    const ok = v => { v = String(v || '').trim().toLowerCase().replace(/\s+/g, ''); return v === DEV_PASS || v === 'secret-password:' + DEV_PASS; };
-    const tryIt = () => {
-      if (ok(inp.value)) { ui.devAuth = true; try { localStorage.setItem(DEV_KEY, '1'); } catch (e) { /* без памяти */ } st().admin = true; S.save(); closeModal(); sfx('coin'); haptic('success'); toast('🔓 Доступ администратора открыт'); go('developer'); return; }
-      err.textContent = 'Неверный пароль'; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
-      haptic('error'); sfx('wrong'); inp.select();
+    const tryIt = async () => {
+      const v = String(inp.value || '').trim();
+      if (!v) return;
+      err.textContent = 'Проверка...';
+      try {
+        const r = await fetch('https://buryatgo-friends.d29507396.workers.dev/api/admin-check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: v })
+        });
+        const j = await r.json();
+        if (j.ok) {
+          ui.devAuth = true;
+          try { localStorage.setItem(DEV_KEY, '1'); } catch (e) {}
+          st().admin = true;
+          S.save();
+          closeModal();
+          sfx('coin');
+          haptic('success');
+          toast('🔓 Доступ администратора открыт');
+          go('developer');
+          return;
+        }
+      } catch (e) {}
+      err.textContent = 'Неверный пароль';
+      inp.classList.remove('shake');
+      void inp.offsetWidth;
+      inp.classList.add('shake');
+      haptic('error');
+      sfx('wrong');
+      inp.select();
     };
     $('#devGo', m).onclick = tryIt;
     inp.onkeydown = e => { if (e.key === 'Enter') tryIt(); };
