@@ -2379,7 +2379,20 @@
     const err = t => { $('#cErr', m).textContent = t || ''; };
     $('#cClose', m).onclick = closeModal;
     $('#cSwitch', m).onclick = () => cloudModal(isIn ? 'up' : 'in');
-    $('#cGuest', m).onclick = () => { closeModal(); toast('Вы вошли как гость'); render(); };
+    $('#cGuest', m).onclick = () => {
+      closeModal();
+      const s = st();
+      if (!s.onboarded) {
+        s.name = 'Гость';
+        s.age = 'big';
+        s.settings = s.settings || {};
+        s.settings.dailyGoal = 20;
+        s.onboarded = true;
+        S.save();
+      }
+      toast('Вы вошли как гость');
+      go('home');
+    };
     const btn = $('#cGo', m);
     $('#cForm', m).onsubmit = async ev => {
       ev.preventDefault();
