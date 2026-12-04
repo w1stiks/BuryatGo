@@ -2373,11 +2373,13 @@
         <p class="cloud-err" id="cErr"></p>
         <div class="stack"><button class="btn" id="cGo" type="submit">${label}</button>
         <button class="btn ghost dark" id="cSwitch" type="button">${isIn ? 'Нет аккаунта? Регистрация' : 'Уже есть аккаунт? Войти'}</button>
+        <button class="btn ghost dark" id="cGuest" type="button">Войти как гость</button>
         <button class="btn ghost dark" id="cClose" type="button">Закрыть</button></div>
       </form>`, { center: true });
     const err = t => { $('#cErr', m).textContent = t || ''; };
     $('#cClose', m).onclick = closeModal;
     $('#cSwitch', m).onclick = () => cloudModal(isIn ? 'up' : 'in');
+    $('#cGuest', m).onclick = () => { closeModal(); toast('Вы вошли как гость'); render(); };
     const btn = $('#cGo', m);
     $('#cForm', m).onsubmit = async ev => {
       ev.preventDefault();
