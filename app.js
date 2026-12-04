@@ -2860,7 +2860,7 @@
       body = `<div class="om jump">${M.svg({ hat: 'malgai_blue', outfit: 'degel_blue', hand: 'hadak', acc: null }, { mood: 'happy', cls: 'wave' })}</div>
         <h1>Амар мэндэ!</h1><p>Я Бато. Вместе мы выучим бурятский язык — по 5 минут в день, весело и без стресса.</p>
         <div class="grow"></div>
-        <div class="stack"><button class="btn" id="onbNext">Начать</button>${window.BG_CLOUD && BG_CLOUD.configured() ? '<button class="btn ghost" id="onbLogin">У меня уже есть аккаунт</button>' : ''}</div>`;
+        <div class="stack"><button class="btn" id="onbNext">Начать</button><button class="btn ghost" id="onbGuest">Войти как гость</button>${window.BG_CLOUD && BG_CLOUD.configured() ? '<button class="btn ghost" id="onbLogin">У меня уже есть аккаунт</button>' : ''}</div>`;
     } else if (step === 1) {
       body = `<div class="om">${M.svg(st().equip, { mood: 'happy', cls: 'static' })}</div>
         <h1>Как вас зовут?</h1><p>Имя будет в профиле и в таблице лиги.</p>
@@ -2889,6 +2889,18 @@
     $$('[data-g]', scr).forEach(b => { b.onclick = () => { ui.onbGoal = parseInt(b.dataset.g, 10); renderOnboarding(scr); }; });
     $$('[data-age]', scr).forEach(b => { b.onclick = () => { ui.onbAge = b.dataset.age; if (b.dataset.age === 'kids') speak('Привет! Будем учиться вместе!'); renderOnboarding(scr); }; });
     $('#onbNext', scr).onclick = onbNext;
+    const guestBtn = $('#onbGuest', scr);
+    if (guestBtn) guestBtn.onclick = () => {
+      const s = st();
+      s.name = 'Гость';
+      s.age = 'big';
+      s.settings = s.settings || {};
+      s.settings.dailyGoal = 20;
+      s.onboarded = true;
+      S.save();
+      toast('Вы вошли как гость');
+      go('home');
+    };
   }
   function onbNext() {
     if (ui.onbStep === 0) { ui.onbStep = 1; render(); return; }
